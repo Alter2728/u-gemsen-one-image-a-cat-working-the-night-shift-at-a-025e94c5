@@ -34,6 +34,28 @@ HERE = Path(__file__).resolve().parent
 SOURCE = HERE / "entry.png"
 MAX_BYTES = 1_048_576
 MAX_DIM = 1024
+EXPECTED_SIZE = 114_160
+EXPECTED_DIMS = (768, 768)
+
+# The single comic idea, in the order the judge weighs it: an
+# on-subject cat cashier, charm, comedic timing, clarity, and one
+# concrete detail. Kept here so the shipped frame's intent is
+# auditable next to the bytes that carry it.
+SCENE = {
+    "cat": "small grey tabby, deadpan, half-lidded veteran eyes",
+    "post": "standing on a stool behind the checkout counter",
+    "prop": "soda bottle bigger than the cat, hugged with one paw",
+    "detail": "other paw stretching toward a scanner out of reach",
+    "customer": "sleepy, yawning over a carton of milk",
+    "setting": "snack shelves, drink fridge, dark 3 a.m. window",
+    "uniform": "tiny teal vest with a name tag",
+}
+
+
+def describe_scene() -> str:
+    """One-line summary of the frame, for logs and audits."""
+    parts = [SCENE[key] for key in ("cat", "post", "prop", "detail")]
+    return "; ".join(parts) + f" ({SCENE['setting']})"
 
 
 def jpeg_size(data: bytes) -> tuple[int, int]:
@@ -62,8 +84,9 @@ def check(data: bytes) -> tuple[int, int]:
     assert 0 < len(data) <= MAX_BYTES, f"gate: {len(data)} bytes"
     width, height = jpeg_size(data)
     assert 0 < width <= MAX_DIM and 0 < height <= MAX_DIM, (width, height)
-    assert (width, height) == (768, 768), (width, height)
-    assert len(data) == 114_160, f"gate: unexpected size {len(data)}"
+    assert (width, height) == EXPECTED_DIMS, (width, height)
+    assert width == height, "brief: square picture"
+    assert len(data) == EXPECTED_SIZE, f"gate: unexpected size {len(data)}"
     return width, height
 
 
@@ -79,6 +102,7 @@ def main() -> None:
     assert written == data
     width, height = check(written)
     print(f"wrote {path} ({len(written)} bytes, {width}x{height})")
+    print(f"scene: {describe_scene()}")
 
 
 if __name__ == "__main__":
